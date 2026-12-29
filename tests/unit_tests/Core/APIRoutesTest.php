@@ -65,6 +65,62 @@ class APIRoutesTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals($expected, $endRoute);
     }
 
+    public function testResourceIdIsUrlEncoded()
+    {
+        $route = APIRoutes::getRoute(APIRoutes::PAYMENT_RESOURCE, 'foo bar?x=1#y');
+        $expected = '/payments/foo%20bar%3Fx%3D1%23y';
+        $this->assertEquals($expected, substr($route, -strlen($expected)));
+    }
+
+    public function testSlashesInResourceIdAreEncoded()
+    {
+        $route = APIRoutes::getRoute(APIRoutes::PAYMENT_RESOURCE, '../account');
+        $expected = '/payments/..%2Faccount';
+        $this->assertEquals($expected, substr($route, -strlen($expected)));
+    }
+
+    public function testRouteParameterIsUrlEncoded()
+    {
+        $route = APIRoutes::getRoute(APIRoutes::REFUND_RESOURCE, 'bar', array('PAYMENT_ID' => 'a/b'));
+        $expected = '/payments/a%2Fb/refunds/bar';
+        $this->assertEquals($expected, substr($route, -strlen($expected)));
+    }
+
+    public function testNumericResourceIdIsAccepted()
+    {
+        $route = APIRoutes::getRoute(APIRoutes::PAYMENT_RESOURCE, 123);
+        $expected = '/payments/123';
+        $this->assertEquals($expected, substr($route, -strlen($expected)));
+    }
+
+    /**
+     * @dataProvider invalidIdProvider
+     * @expectedException \Payplug\Exception\InvalidResourceIdException
+     */
+    public function testInvalidResourceIdIsRejected($id)
+    {
+        APIRoutes::getRoute(APIRoutes::PAYMENT_RESOURCE, $id);
+    }
+
+    /**
+     * @dataProvider invalidIdProvider
+     * @expectedException \Payplug\Exception\InvalidResourceIdException
+     */
+    public function testInvalidRouteParameterIsRejected($id)
+    {
+        APIRoutes::getRoute(APIRoutes::REFUND_RESOURCE, null, array('PAYMENT_ID' => $id));
+    }
+
+    public function invalidIdProvider()
+    {
+        return array(
+            'empty' => array(''),
+            'dot' => array('.'),
+            'dotdot' => array('..'),
+            'array' => array(array('a')),
+        );
+    }
+
     public function testSetApiBaseUrl()
     {
         APIRoutes::setApiBaseUrl('https://api.payplug.com');

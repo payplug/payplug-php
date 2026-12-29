@@ -60,10 +60,10 @@ class APIRoutes
     public static function getRoute($route, $resourceId = null, array $parameters = array(), array $query_datas = array(), $with_version = true)
     {
         foreach ($parameters as $parameter => $value) {
-            $route = str_replace('{' . $parameter . '}', $value, $route);
+            $route = str_replace('{' . $parameter . '}', self::encodeSegment($value), $route);
         }
 
-        $resourceIdUrl = $resourceId ? '/' . $resourceId : '';
+        $resourceIdUrl = null !== $resourceId ? '/' . self::encodeSegment($resourceId) : '';
 
         $query_parameters = '';
         if (!empty($query_datas))
@@ -74,6 +74,30 @@ class APIRoutes
         }
 
         return self::$API_BASE_URL . ($with_version ? '/v' . self::API_VERSION : '') . $route . $resourceIdUrl . $query_parameters;
+    }
+
+    /**
+     * Validates and URL-encodes a value used as a single path segment, so that it cannot
+     * change the target of the request (e.g. "../account").
+     *
+     * @param mixed $value the resource id or route parameter
+     *
+     * @return string the encoded segment
+     *
+     * @throws \Payplug\Exception\InvalidResourceIdException if the value is empty, "." or "..", or not a scalar
+     */
+    private static function encodeSegment($value)
+    {
+        if (!is_scalar($value) || is_bool($value)) {
+            throw new \Payplug\Exception\InvalidResourceIdException('Invalid resource identifier.');
+        }
+
+        $value = (string) $value;
+        if ('' === $value || '.' === $value || '..' === $value) {
+            throw new \Payplug\Exception\InvalidResourceIdException('Invalid resource identifier.');
+        }
+
+        return rawurlencode($value);
     }
 
     /**
