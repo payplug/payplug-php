@@ -6,3 +6,4 @@ vendor/
 *.iml
 *.phar
 coverage/
+*.DS_Store
