@@ -10,7 +10,7 @@ class Config
     /**
      * The library version
      */
-    const LIBRARY_VERSION = '4.2.0';
+    const LIBRARY_VERSION = '4.2.1';
 
     /**
      * PHP minimal version required by this library
